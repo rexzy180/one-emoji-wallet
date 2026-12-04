@@ -13,11 +13,27 @@
 //
 // Written with NO trailing newline on purpose: the judge wants exactly
 // one single emoji and nothing else, and the gate counts characters.
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const EMOJI = "\u{1FAAB}"; // 🪫 low battery
 
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const outFile = join(outDir, "entry.txt");
 mkdirSync(outDir, { recursive: true });
-writeFileSync(join(outDir, "entry.txt"), EMOJI, "utf8");
+writeFileSync(outFile, EMOJI, "utf8");
+
+// Verify what actually landed on disk: the gate and the judge both
+// read this file, so a silent short write or a stray newline would
+// cost the entry. Read it back and compare byte for byte; fail
+// loudly instead of exiting 0 with a bad file.
+const expected = Buffer.from(EMOJI, "utf8");
+const written = readFileSync(outFile);
+if (!written.equals(expected)) {
+  console.error(
+    `entry.txt verification failed: expected ${expected.length} bytes ` +
+      `(${expected.toString("hex")}), got ${written.length} bytes ` +
+      `(${written.toString("hex")})`,
+  );
+  process.exit(1);
+}
